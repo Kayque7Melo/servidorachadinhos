@@ -55,3 +55,27 @@ test("Rotas privadas recusam chamadas anônimas", async () => {
     assert.equal(res.code, 401);
   }
 });
+test("Webhook aceita sondagens sem OAuth e protege eventos reais", async () => {
+  const webhook = handler("webhook");
+  const res = {
+    setHeader() {},
+    status(code) {
+      this.code = code;
+      return this;
+    },
+    json(data) {
+      return data;
+    },
+    end() {},
+  };
+  for (const method of ["GET", "HEAD", "POST"]) {
+    res.code = 0;
+    await webhook({ method, body: {} }, res);
+    assert.equal(res.code, 200);
+  }
+  await webhook(
+    { method: "POST", body: { topic: "items", resource: "/items/MLB123" } },
+    res,
+  );
+  assert.ok([400, 503].includes(res.code));
+});

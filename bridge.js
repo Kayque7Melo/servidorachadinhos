@@ -157,6 +157,24 @@ export function handler(action) {
     res.setHeader("Cache-Control", "private, no-store");
     const fail = (status, error) => res.status(status).json({ error });
     try {
+      // A verificação de disponibilidade não depende da autorização do vendedor.
+      if (action === "webhook") {
+        if (req.method === "HEAD") return res.status(200).end();
+        if (req.method === "GET")
+          return res
+            .status(200)
+            .json({ webhook: "items", method: "POST", configured: ready() });
+        const body = req.body;
+        if (
+          req.method === "POST" &&
+          (body == null ||
+            body === "" ||
+            (typeof body === "object" &&
+              !Array.isArray(body) &&
+              !Object.keys(body).length))
+        )
+          return res.status(200).json({ probe: true });
+      }
       const post = ["connect", "webhook"].includes(action);
       if (req.method !== (post ? "POST" : "GET")) return fail(405, "method");
       if (action === "health")
